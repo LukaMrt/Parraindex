@@ -22,7 +22,6 @@ final class ResetPasswordCommandTest extends KernelTestCase
         self::assertStringContainsString('luka.maret@etu.univ-lyon1.fr', $result->getDisplay());
 
         $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
-        self::assertInstanceOf(UserPasswordHasherInterface::class, $hasher);
         self::assertTrue($hasher->isPasswordValid($this->findUser('luka.maret@etu.univ-lyon1.fr'), 'password'));
     }
 

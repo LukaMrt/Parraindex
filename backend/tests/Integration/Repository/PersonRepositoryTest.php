@@ -6,6 +6,8 @@ namespace App\Tests\Integration\Repository;
 
 use App\Entity\Person\Person;
 use App\Repository\PersonRepository;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\PersistentCollection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class PersonRepositoryTest extends KernelTestCase
@@ -110,11 +112,10 @@ final class PersonRepositoryTest extends KernelTestCase
         self::assertInstanceOf(Person::class, $result);
         self::assertSame($personId, $result->getId());
 
-        // Verify relations are loaded (no lazy loading queries)
-        // Access collections to ensure they're initialized and counted
-        self::assertGreaterThanOrEqual(0, $result->getGodFathers()->count());
-        self::assertGreaterThanOrEqual(0, $result->getGodChildren()->count());
-        self::assertGreaterThanOrEqual(0, $result->getCharacteristics()->count());
+        // Relations chargées par fetch join : aucune requête lazy à l'accès
+        self::assertCollectionInitialized($result->getGodFathers());
+        self::assertCollectionInitialized($result->getGodChildren());
+        self::assertCollectionInitialized($result->getCharacteristics());
     }
 
     public function testUpdateSetsCreatedAtWhenNull(): void
@@ -146,5 +147,15 @@ final class PersonRepositoryTest extends KernelTestCase
         // Then
         // L'avatar par défaut est géré par le front : aucune valeur n'est forcée en base
         self::assertNull($person->getPicture());
+    }
+
+    /**
+     * @template T of object
+     * @param Collection<int, T> $collection
+     */
+    private static function assertCollectionInitialized(Collection $collection): void
+    {
+        self::assertInstanceOf(PersistentCollection::class, $collection);
+        self::assertTrue($collection->isInitialized());
     }
 }

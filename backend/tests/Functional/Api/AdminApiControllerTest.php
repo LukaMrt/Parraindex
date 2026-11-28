@@ -29,8 +29,7 @@ final class AdminApiControllerTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/api/admin/contacts');
 
         self::assertResponseIsSuccessful();
-        $items = $this->responseDataList();
-        self::assertGreaterThanOrEqual(0, count($items));
+        self::assertIsList($this->responseBody()['data'] ?? null);
     }
 
     public function testListContactsAsNonAdminReturnsForbidden(): void
