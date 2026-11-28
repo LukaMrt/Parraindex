@@ -7,3 +7,10 @@ framework:
         headers:
             from: '%env(MAIL_NAME)% <%env(MAIL_USER)%>'
             reply-to: '%env(MAIL_USER)%'
+
+# Aucun envoi réel en test : les messages restent inspectables via
+# assertEmailCount() / getMailerMessage().
+when@test:
+    framework:
+        mailer:
+            dsn: 'null://null'

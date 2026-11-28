@@ -71,7 +71,7 @@ function PersonHero({
   async function handleResendVerification() {
     setVerifying(true);
     setVerifyError(null);
-    const result = await resendVerificationEmail(`${window.location.origin}/verify-email`);
+    const result = await resendVerificationEmail();
     if (result.ok) {
       setVerifyDone(true);
     } else {

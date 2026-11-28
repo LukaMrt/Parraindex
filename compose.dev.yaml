@@ -17,6 +17,9 @@ services:
     environment:
       APP_ENV: dev
       APP_DEBUG: "1"
+      # Les liens des emails (vérification, reset) sont construits sur APP_URL :
+      # en dev ils doivent pointer vers le serveur Vite.
+      APP_URL: "http://localhost:3000"
     volumes:
       - ./backend/assets:/app/assets
       - ./backend/bin/console:/app/bin/console

@@ -30,7 +30,7 @@ export function ResetPasswordPage() {
     setSubmitting(true);
     setError(null);
 
-    const result = await requestPasswordReset(email, `${window.location.origin}/reset-password`);
+    const result = await requestPasswordReset(email);
     if (result.ok) {
       setMessage(
         'Si un compte existe pour cet email, un lien vous a été envoyé. Cliquez dessus pour recevoir un mot de passe temporaire.',

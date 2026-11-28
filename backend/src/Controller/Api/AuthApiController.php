@@ -8,8 +8,8 @@ use App\Entity\Person\Person;
 use App\Api\ApiError;
 use App\Api\ApiResponse;
 use App\Api\ErrorCode;
-use App\Dto\Auth\CallbackUrlRequestDto;
 use App\Dto\Auth\MeResponseDto;
+use App\Dto\Auth\PasswordResetRequestDto;
 use App\Dto\Auth\RegisterRequestDto;
 use App\Dto\Auth\ResetPasswordConfirmRequestDto;
 use App\Entity\Person\User;
@@ -73,7 +73,7 @@ final class AuthApiController extends AbstractController
         try {
             $this->userService->register($user, $dto->password, $dto->personId);
             if ($dto->personId === null) {
-                $this->userService->sendVerificationEmail($user, $dto->callbackUrl);
+                $this->userService->sendVerificationEmail($user);
             }
         } catch (\RuntimeException $runtimeException) {
             return ApiResponse::error(
@@ -135,10 +135,8 @@ final class AuthApiController extends AbstractController
     }
 
     #[Route('/api/auth/resend-verification', name: 'api_auth_resend_verification', methods: ['POST'])]
-    public function resendVerification(
-        #[CurrentUser] ?User $user,
-        #[MapRequestPayload] CallbackUrlRequestDto $dto,
-    ): JsonResponse {
+    public function resendVerification(#[CurrentUser] ?User $user): JsonResponse
+    {
         if (!$user instanceof User) {
             return ApiResponse::unauthorized();
         }
@@ -154,18 +152,18 @@ final class AuthApiController extends AbstractController
             );
         }
 
-        $this->userService->sendVerificationEmail($user, $dto->callbackUrl);
+        $this->userService->sendVerificationEmail($user);
 
         return ApiResponse::success(null);
     }
 
     #[Route('/api/auth/reset-password/request', name: 'api_auth_reset_password_request', methods: ['POST'])]
-    public function resetPasswordRequest(#[MapRequestPayload] CallbackUrlRequestDto $dto): JsonResponse
+    public function resetPasswordRequest(#[MapRequestPayload] PasswordResetRequestDto $dto): JsonResponse
     {
         $user = $this->authService->findUserByEmail($dto->email);
 
         if ($user instanceof User) {
-            $this->authService->sendResetLink($user, $dto->callbackUrl);
+            $this->authService->sendResetLink($user);
         }
 
         return ApiResponse::success(null);

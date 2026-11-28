@@ -8,6 +8,7 @@ use App\Tests\Traits\ApiTestTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Mime\Email;
 
 final class AuthApiControllerTest extends WebTestCase
 {
@@ -128,21 +129,41 @@ final class AuthApiControllerTest extends WebTestCase
     public function testResetPasswordRequestAlwaysReturnsSuccess(): void
     {
         $this->client->jsonRequest('POST', '/api/auth/reset-password/request', [
-            'email'       => 'unknown@etu.univ-lyon1.fr',
-            'callbackUrl' => 'http://localhost/reset-password',
-        ]);
-
-        self::assertResponseIsSuccessful();
-    }
-
-    public function testResetPasswordRequestWithoutCallbackUrlReturnsValidationError(): void
-    {
-        $this->client->jsonRequest('POST', '/api/auth/reset-password/request', [
             'email' => 'unknown@etu.univ-lyon1.fr',
         ]);
 
+        self::assertResponseIsSuccessful();
+        self::assertEmailCount(0);
+    }
+
+    public function testResetLinkIgnoresClientSuppliedUrl(): void
+    {
+        $this->client->jsonRequest('POST', '/api/auth/reset-password/request', [
+            'email'       => 'luka.maret@etu.univ-lyon1.fr',
+            'callbackUrl' => 'https://attacker.example/reset-password',
+        ]);
+
+        self::assertResponseIsSuccessful();
+        $html = $this->lastEmailHtml();
+        self::assertStringNotContainsString('attacker.example', $html);
+        self::assertStringContainsString('http://localhost/reset-password?token=', $html);
+    }
+
+    public function testResetTokenCanOnlyBeUsedOnce(): void
+    {
+        $this->client->jsonRequest('POST', '/api/auth/reset-password/request', [
+            'email' => 'luka.maret@etu.univ-lyon1.fr',
+        ]);
+        self::assertSame(1, preg_match('/token=([A-Za-z0-9_-]+)/', $this->lastEmailHtml(), $matches));
+        $token = $matches[1];
+
+        $this->client->jsonRequest('POST', '/api/auth/reset-password/confirm', ['token' => $token]);
+        self::assertResponseIsSuccessful();
+        self::assertIsString($this->responseData()['password'] ?? null);
+
+        $this->client->jsonRequest('POST', '/api/auth/reset-password/confirm', ['token' => $token]);
         self::assertResponseIsUnprocessable();
-        self::assertSame('VALIDATION_ERROR', $this->responseError()['code']);
+        self::assertSame('Token invalide', $this->responseError()['message']);
     }
 
     public function testResetPasswordConfirmWithInvalidTokenReturnsError(): void
@@ -155,5 +176,15 @@ final class AuthApiControllerTest extends WebTestCase
         self::assertResponseIsUnprocessable();
         $error = $this->responseError();
         self::assertSame('VALIDATION_ERROR', $error['code']);
+    }
+
+    private function lastEmailHtml(): string
+    {
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $email);
+        $html = $email->getHtmlBody();
+        self::assertIsString($html);
+
+        return $html;
     }
 }

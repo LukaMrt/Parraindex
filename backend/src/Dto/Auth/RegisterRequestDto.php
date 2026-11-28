@@ -13,12 +13,6 @@ final readonly class RegisterRequestDto
         public string $email = '',
         #[Assert\NotBlank(message: 'Requis')]
         public string $password = '',
-        /** Obligatoire pour une inscription libre (email de vérification), inutile si on revendique une personne. */
-        #[Assert\When(
-            expression: 'this.personId === null',
-            constraints: [new Assert\NotBlank(message: 'Requis')],
-        )]
-        public string $callbackUrl = '',
         #[Assert\Positive]
         public ?int $personId = null,
     ) {

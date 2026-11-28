@@ -26,7 +26,6 @@ final class PasswordResolver extends AbstractController implements ContactResolv
         private readonly ContactRepository $contactRepository,
         private readonly EmailVerifier $emailVerifier,
         private readonly UserPasswordHasherInterface $userPasswordHasher,
-        private readonly string $appUrl,
     ) {
     }
 
@@ -55,11 +54,7 @@ final class PasswordResolver extends AbstractController implements ContactResolv
         $user->setPassword($this->userPasswordHasher->hashPassword($user, $temporaryPassword));
 
         $this->userRepository->update($user);
-        $this->emailVerifier->sendEmailConfirmation(
-            'api_auth_verify_email',
-            $user,
-            rtrim($this->appUrl, '/') . '/verify-email'
-        );
+        $this->emailVerifier->sendEmailConfirmation('api_auth_verify_email', $user);
 
         return null;
     }

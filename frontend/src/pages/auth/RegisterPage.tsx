@@ -25,11 +25,7 @@ export function RegisterPage() {
       return;
     }
 
-    const result = await register({
-      email,
-      password,
-      callbackUrl: `${window.location.origin}/verify-email`,
-    });
+    const result = await register({ email, password });
 
     if (result.ok) {
       notify('success', 'Compte créé ! Un email de confirmation vous a été envoyé.');

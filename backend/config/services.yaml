@@ -6,7 +6,7 @@ services:
         bind:
             string $mailUser: '%env(MAIL_USER)%'
             string $mailName: '%env(MAIL_NAME)%'
-            string $appSecret: '%kernel.secret%'
+            string $appUrl: '%env(APP_URL)%'
 
     _instanceof:
         App\Service\Contact\ContactResolverInterface:
@@ -28,6 +28,3 @@ services:
 
     App\Security\EmailVerifier: ~
 
-    App\Service\Contact\Resolver\PasswordResolver:
-        arguments:
-            $appUrl: '%env(APP_URL)%'

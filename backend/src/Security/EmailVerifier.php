@@ -25,10 +25,15 @@ readonly class EmailVerifier
         private Environment $twig,
         private string $mailUser,
         private string $mailName,
+        private string $appUrl,
     ) {
     }
 
-    public function sendEmailConfirmation(string $verifyEmailRouteName, User $user, string $callbackUrl): void
+    /**
+     * Le lien pointe toujours vers la page /verify-email du front sur APP_URL :
+     * jamais vers une URL fournie par le client (sinon lien piégé dans un vrai email).
+     */
+    public function sendEmailConfirmation(string $verifyEmailRouteName, User $user): void
     {
         $signatureComponents = $this->verifyEmailHelper->generateSignature(
             $verifyEmailRouteName,
@@ -38,7 +43,7 @@ readonly class EmailVerifier
         );
 
         $query     = parse_url($signatureComponents->getSignedUrl(), PHP_URL_QUERY) ?? '';
-        $signedUrl = rtrim($callbackUrl, '/') . '?' . $query;
+        $signedUrl = rtrim($this->appUrl, '/') . '/verify-email?' . $query;
         $firstName = $user->getPerson()?->getFirstName() ?? 'Nouvel utilisateur';
 
         $html = $this->twig->render('email/verify.html.twig', [

@@ -78,6 +78,8 @@ Tests organisés en `tests/Unit` (entités), `tests/Integration/Repository` (vra
 ## Config (variables d'environnement, pas de DSN)
 `DATABASE_DRIVER/HOST/PORT/USER/PASSWORD/NAME`, `MAIL_HOST/PORT/USER/PASSWORD/NAME`, `APP_SECRET`, `APP_URL`. En local : Mailpit sur `:1025` (SMTP) / `:8025` (web).
 
+`APP_URL` = origine du **front** : tous les liens envoyés par email (`/verify-email`, `/reset-password`) sont construits dessus, jamais à partir d'une URL fournie par le client (sinon un vrai email Parraindex pourrait pointer vers un site tiers). Avec Vite en dev : `APP_URL=http://localhost:3000` dans `.env.local`.
+
 ## Ressources
 - Symfony 8 : https://symfony.com/doc/current/
 - Doctrine ORM : https://www.doctrine-project.org/projects/orm.html

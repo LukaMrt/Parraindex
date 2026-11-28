@@ -135,9 +135,9 @@ final readonly class UserService
         $this->userRepository->update($user);
     }
 
-    public function sendVerificationEmail(User $user, string $callbackUrl): void
+    public function sendVerificationEmail(User $user): void
     {
-        $this->emailVerifier->sendEmailConfirmation('api_auth_verify_email', $user, $callbackUrl);
+        $this->emailVerifier->sendEmailConfirmation('api_auth_verify_email', $user);
     }
 
     public function verifyEmail(Request $request, User $user): void
