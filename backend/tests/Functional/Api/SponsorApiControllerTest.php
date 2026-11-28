@@ -79,7 +79,7 @@ final class SponsorApiControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_UNAUTHORIZED);
     }
 
-    public function testCreateSponsorWithUnknownPersonReturnsNotFound(): void
+    public function testCreateSponsorWithUnknownPersonReturnsValidationError(): void
     {
         $this->loginAs('luka.maret@etu.univ-lyon1.fr');
 
@@ -88,7 +88,12 @@ final class SponsorApiControllerTest extends WebTestCase
             'godChildId'  => 999999,
         ]);
 
-        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+        self::assertResponseIsUnprocessable();
+        $error = $this->responseError();
+        self::assertSame('VALIDATION_ERROR', $error['code']);
+        self::assertIsArray($error['violations']);
+        self::assertSame(["Le parrain demandé n'existe pas"], $error['violations']['godFatherId'] ?? null);
+        self::assertSame(["Le filleul demandé n'existe pas"], $error['violations']['godChildId'] ?? null);
     }
 
     public function testUpdateSponsorAsParticipantReturnsUpdatedData(): void

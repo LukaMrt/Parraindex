@@ -6,6 +6,8 @@ namespace App\Controller\Api;
 
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraints\Image;
+use App\Dto\Person\AccountUpdateRequestDto;
+use App\Dto\Person\PersonBatchRequestDto;
 use App\Dto\Person\PersonResponseDto;
 use App\Api\ApiError;
 use App\Api\ApiResponse;
@@ -203,8 +205,11 @@ final class PersonApiController extends AbstractController
     }
 
     #[Route('/api/persons/{id}/account', name: 'api_persons_update_account', methods: ['PATCH'])]
-    public function updateAccount(Person $person, Request $request, #[CurrentUser] ?User $currentUser): JsonResponse
-    {
+    public function updateAccount(
+        Person $person,
+        #[MapRequestPayload] AccountUpdateRequestDto $dto,
+        #[CurrentUser] ?User $currentUser,
+    ): JsonResponse {
         if (!$currentUser instanceof User) {
             return ApiResponse::unauthorized();
         }
@@ -219,16 +224,6 @@ final class PersonApiController extends AbstractController
             );
         }
 
-        /** @var array<string, mixed>|null $data */
-        $data = json_decode($request->getContent(), true);
-
-        if (!is_array($data)) {
-            return ApiResponse::error(
-                new ApiError(ErrorCode::VALIDATION_ERROR, 'Corps de requête invalide'),
-                Response::HTTP_UNPROCESSABLE_ENTITY,
-            );
-        }
-
         $targetUser = $this->userService->findByPersonId($person->getId());
 
         if (!$targetUser instanceof User) {
@@ -238,15 +233,17 @@ final class PersonApiController extends AbstractController
             );
         }
 
-        $newEmail        = isset($data['email']) && is_string($data['email']) ? $data['email'] : null;
-        $currentPassword = isset($data['currentPassword']) && is_string($data['currentPassword']) ? $data['currentPassword'] : null;
-        $newPassword     = isset($data['newPassword']) && is_string($data['newPassword']) ? $data['newPassword'] : null;
-
         // Admins editing another user's account don't need the current password
         $skipPasswordCheck = $isAdmin && !$isOwnProfile;
 
         try {
-            $this->userService->updateCredentials($targetUser, $newEmail, $currentPassword, $newPassword, $skipPasswordCheck);
+            $this->userService->updateCredentials(
+                $targetUser,
+                $dto->email,
+                $dto->currentPassword,
+                $dto->newPassword,
+                $skipPasswordCheck,
+            );
         } catch (\RuntimeException $runtimeException) {
             return ApiResponse::error(
                 new ApiError(ErrorCode::VALIDATION_ERROR, $runtimeException->getMessage()),
@@ -258,23 +255,13 @@ final class PersonApiController extends AbstractController
     }
 
     #[Route('/api/persons/batch', name: 'api_persons_batch', methods: ['POST'])]
-    public function batch(Request $request): JsonResponse
+    public function batch(#[MapRequestPayload] PersonBatchRequestDto $dto): JsonResponse
     {
-        /** @var array<string, mixed>|null $body */
-        $body   = json_decode($request->getContent(), true);
-        $rawIds = isset($body['ids']) && is_array($body['ids']) ? $body['ids'] : [];
-        $ids    = [];
-        foreach ($rawIds as $rawId) {
-            if (is_numeric($rawId) && (int) $rawId > 0) {
-                $ids[] = (int) $rawId;
-            }
-        }
-
-        if ($ids === []) {
+        if ($dto->ids === []) {
             return ApiResponse::success([]);
         }
 
-        $persons = $this->personService->getByIds($ids);
+        $persons = $this->personService->getByIds($dto->ids);
 
         return ApiResponse::success(array_map($this->personService->mapToResponseDto(...), $persons));
     }

@@ -43,11 +43,6 @@ final readonly class PersonService
     ) {
     }
 
-    public function getById(int $id): ?Person
-    {
-        return $this->personRepository->getById($id);
-    }
-
     public function getWithRelations(int $id): ?Person
     {
         return $this->personRepository->findWithRelations($id);

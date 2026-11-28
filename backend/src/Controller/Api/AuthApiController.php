@@ -8,7 +8,10 @@ use App\Entity\Person\Person;
 use App\Api\ApiError;
 use App\Api\ApiResponse;
 use App\Api\ErrorCode;
+use App\Dto\Auth\CallbackUrlRequestDto;
 use App\Dto\Auth\MeResponseDto;
+use App\Dto\Auth\RegisterRequestDto;
+use App\Dto\Auth\ResetPasswordConfirmRequestDto;
 use App\Entity\Person\User;
 use App\Repository\PersonRepository;
 use App\Service\AuthService;
@@ -18,6 +21,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
@@ -41,12 +45,13 @@ final class AuthApiController extends AbstractController
     }
 
     /**
-     * Intercepted by the api firewall logout listener — this method is never reached.
+     * Le firewall api a déjà invalidé la session (logout, target: ~) ;
+     * il ne reste qu'à répondre au format JSON de l'API.
      */
     #[Route('/api/auth/logout', name: 'api_auth_logout', methods: ['POST'])]
-    public function logout(): never
+    public function logout(): JsonResponse
     {
-        throw new \LogicException('This method should not be reached — intercepted by the api firewall logout listener.');
+        return ApiResponse::success(null);
     }
 
     #[Route('/api/auth/me', name: 'api_auth_me', methods: ['GET'])]
@@ -60,31 +65,15 @@ final class AuthApiController extends AbstractController
     }
 
     #[Route('/api/auth/register', name: 'api_auth_register', methods: ['POST'])]
-    public function register(Request $request): JsonResponse
+    public function register(#[MapRequestPayload] RegisterRequestDto $dto): JsonResponse
     {
-        /** @var array<string, mixed>|null $data */
-        $data = json_decode($request->getContent(), true);
-
-        if (!is_array($data) || !isset($data['email'], $data['password'])) {
-            return ApiResponse::validationError(['email' => ['Requis'], 'password' => ['Requis']]);
-        }
-
-        $email       = is_string($data['email']) ? $data['email'] : '';
-        $password    = is_string($data['password']) ? $data['password'] : '';
-        $callbackUrl = is_string($data['callbackUrl'] ?? null) ? $data['callbackUrl'] : '';
-        $personId    = isset($data['personId']) && is_int($data['personId']) ? $data['personId'] : null;
-
-        if ($personId === null && $callbackUrl === '') {
-            return ApiResponse::validationError(['callbackUrl' => ['Requis']]);
-        }
-
         $user = new User();
-        $user->setEmail($email);
+        $user->setEmail($dto->email);
 
         try {
-            $this->userService->register($user, $password, $personId);
-            if ($personId === null) {
-                $this->userService->sendVerificationEmail($user, $callbackUrl);
+            $this->userService->register($user, $dto->password, $dto->personId);
+            if ($dto->personId === null) {
+                $this->userService->sendVerificationEmail($user, $dto->callbackUrl);
             }
         } catch (\RuntimeException $runtimeException) {
             return ApiResponse::error(
@@ -146,8 +135,10 @@ final class AuthApiController extends AbstractController
     }
 
     #[Route('/api/auth/resend-verification', name: 'api_auth_resend_verification', methods: ['POST'])]
-    public function resendVerification(#[CurrentUser] ?User $user, Request $request): JsonResponse
-    {
+    public function resendVerification(
+        #[CurrentUser] ?User $user,
+        #[MapRequestPayload] CallbackUrlRequestDto $dto,
+    ): JsonResponse {
         if (!$user instanceof User) {
             return ApiResponse::unauthorized();
         }
@@ -163,49 +154,28 @@ final class AuthApiController extends AbstractController
             );
         }
 
-        /** @var array<string, mixed>|null $data */
-        $data        = json_decode($request->getContent(), true);
-        $callbackUrl = is_array($data) && is_string($data['callbackUrl'] ?? null) ? $data['callbackUrl'] : '';
-
-        if ($callbackUrl === '') {
-            return ApiResponse::validationError(['callbackUrl' => ['Requis']]);
-        }
-
-        $this->userService->sendVerificationEmail($user, $callbackUrl);
+        $this->userService->sendVerificationEmail($user, $dto->callbackUrl);
 
         return ApiResponse::success(null);
     }
 
     #[Route('/api/auth/reset-password/request', name: 'api_auth_reset_password_request', methods: ['POST'])]
-    public function resetPasswordRequest(Request $request): JsonResponse
+    public function resetPasswordRequest(#[MapRequestPayload] CallbackUrlRequestDto $dto): JsonResponse
     {
-        /** @var array<string, mixed>|null $data */
-        $data        = json_decode($request->getContent(), true);
-        $email       = is_array($data) && is_string($data['email'] ?? null) ? $data['email'] : '';
-        $callbackUrl = is_array($data) && is_string($data['callbackUrl'] ?? null) ? $data['callbackUrl'] : '';
-
-        if ($callbackUrl === '') {
-            return ApiResponse::validationError(['callbackUrl' => ['Requis']]);
-        }
-
-        $user = $this->authService->findUserByEmail($email);
+        $user = $this->authService->findUserByEmail($dto->email);
 
         if ($user instanceof User) {
-            $this->authService->sendResetLink($user, $callbackUrl);
+            $this->authService->sendResetLink($user, $dto->callbackUrl);
         }
 
         return ApiResponse::success(null);
     }
 
     #[Route('/api/auth/reset-password/confirm', name: 'api_auth_reset_password_confirm', methods: ['POST'])]
-    public function resetPasswordConfirm(Request $request): JsonResponse
+    public function resetPasswordConfirm(#[MapRequestPayload] ResetPasswordConfirmRequestDto $dto): JsonResponse
     {
-        /** @var array<string, mixed>|null $data */
-        $data  = json_decode($request->getContent(), true);
-        $token = is_array($data) && is_string($data['token'] ?? null) ? $data['token'] : '';
-
         try {
-            $newPassword = $this->authService->validateAndApplyRandomPassword($token);
+            $newPassword = $this->authService->validateAndApplyRandomPassword($dto->token);
         } catch (\InvalidArgumentException $invalidArgumentException) {
             return ApiResponse::error(
                 new ApiError(ErrorCode::VALIDATION_ERROR, $invalidArgumentException->getMessage()),

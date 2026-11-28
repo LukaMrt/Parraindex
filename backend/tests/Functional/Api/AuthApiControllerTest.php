@@ -84,6 +84,34 @@ final class AuthApiControllerTest extends WebTestCase
         $this->client->jsonRequest('POST', '/api/auth/logout');
 
         self::assertResponseIsSuccessful();
+        self::assertSame(['data' => null], $this->responseBody());
+
+        $this->client->jsonRequest('GET', '/api/auth/me');
+        self::assertResponseStatusCodeSame(Response::HTTP_UNAUTHORIZED);
+    }
+
+    public function testLogoutWithGetDoesNotLogOut(): void
+    {
+        $this->loginAs('luka.maret@etu.univ-lyon1.fr');
+
+        $this->client->jsonRequest('GET', '/api/auth/logout');
+        self::assertResponseStatusCodeSame(Response::HTTP_METHOD_NOT_ALLOWED);
+
+        $this->client->jsonRequest('GET', '/api/auth/me');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testMalformedJsonBodyReturnsApiError(): void
+    {
+        $this->client->request(
+            'POST',
+            '/api/auth/register',
+            server: ['CONTENT_TYPE' => 'application/json'],
+            content: '{"email": ',
+        );
+
+        self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
+        self::assertSame('VALIDATION_ERROR', $this->responseError()['code']);
     }
 
     public function testRegisterWithMissingFieldsReturnsValidationError(): void

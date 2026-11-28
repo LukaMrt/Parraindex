@@ -18,11 +18,11 @@ src/
   Command/         # Commandes console (DeployReset, ResetPassword)
   Dto/             # DTOs requête (#[MapRequestPayload]) et réponse (mapping explicite)
   Entity/          # Entités Doctrine (Person/, Sponsor/, Contact/, Characteristic/)
-  EventListener/   # Listeners Doctrine (nettoyage des logos école/asso)
+  EventListener/   # Listeners Doctrine (logos école/asso) + erreurs de payload API → ApiResponse
   Fixture/         # Données de démonstration / base des tests
   Form/            # Types de formulaires (back-office uniquement)
   Repository/      # Accès données — méthodes create/update/delete + requêtes
-  Security/        # Voters + handlers d'auth API (success/failure/logout)
+  Security/        # Voters + handlers d'auth API (success/failure)
   Service/         # Logique métier ; Service/Contact/ = pattern Resolver
 ```
 
@@ -34,7 +34,7 @@ Toutes les réponses passent par `App\Api\ApiResponse` :
 Les codes d'erreur sont l'enum `ErrorCode` (miroir exact du type `ErrorCode` côté frontend — garder les deux synchronisés).
 
 Pattern d'un endpoint :
-1. DTO de requête via `#[MapRequestPayload]` (validation auto par contraintes Symfony)
+1. DTO de requête via `#[MapRequestPayload]` (validation auto par contraintes Symfony ; les erreurs 400/415/422 sont mises au format `ApiResponse` par `ApiPayloadExceptionListener`, jamais de `json_decode` manuel)
 2. Autorisation par `#[IsGranted(PersonVoter::EDIT, subject: 'person')]` ou `#[IsGranted(Role::ADMIN->value)]`
 3. Délégation au service
 4. Mapping vers un `*ResponseDto` (jamais sérialiser une entité directement) puis `ApiResponse::success(...)`

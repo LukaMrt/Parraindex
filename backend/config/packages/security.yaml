@@ -30,8 +30,12 @@ security:
                 username_path: email
                 success_handler: App\Security\ApiAuthenticationSuccessHandler
                 failure_handler: App\Security\ApiAuthenticationFailureHandler
+            # target: ~ (Symfony 8.2) : pas de redirection après logout, la réponse
+            # JSON vient du contrôleur. La route n'accepte que POST, donc un GET ne
+            # déconnecte pas.
             logout:
                 path: api_auth_logout
+                target: ~
 
     access_control:
         - { path: ^/admin, roles: ROLE_ADMIN }

@@ -7,10 +7,8 @@ namespace App\Controller\Api;
 use App\Api\ApiResponse;
 use App\Api\ErrorCode;
 use App\Dto\Sponsor\SponsorRequestDto;
-use App\Entity\Person\Person;
 use App\Entity\Sponsor\Sponsor;
 use App\Security\Voter\SponsorVoter;
-use App\Service\PersonService;
 use App\Service\SponsorService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -23,7 +21,6 @@ final class SponsorApiController extends AbstractController
 {
     public function __construct(
         private readonly SponsorService $sponsorService,
-        private readonly PersonService $personService,
     ) {
     }
 
@@ -43,28 +40,8 @@ final class SponsorApiController extends AbstractController
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function create(#[MapRequestPayload] SponsorRequestDto $dto): JsonResponse
     {
-        $godFather = $this->personService->getById($dto->godFatherId);
-        $godChild  = $this->personService->getById($dto->godChildId);
-
-        if (!$godFather instanceof Person) {
-            return ApiResponse::notFound(ErrorCode::PERSON_NOT_FOUND, "Le parrain demandé n'existe pas");
-        }
-
-        if (!$godChild instanceof Person) {
-            return ApiResponse::notFound(ErrorCode::PERSON_NOT_FOUND, "Le filleul demandé n'existe pas");
-        }
-
         $sponsor = new Sponsor();
-        $sponsor->setGodFather($godFather)
-            ->setGodChild($godChild)
-            ->setType($dto->type->toEntity())
-            ->setDescription($dto->description);
-
-        if ($dto->date !== null) {
-            $sponsor->setDate(new \DateTimeImmutable($dto->date));
-        }
-
-        $this->sponsorService->update($sponsor);
+        $this->sponsorService->applyRequest($sponsor, $dto);
 
         return ApiResponse::success($this->sponsorService->mapToResponseDto($sponsor), Response::HTTP_CREATED);
     }
@@ -75,27 +52,7 @@ final class SponsorApiController extends AbstractController
         Sponsor $sponsor,
         #[MapRequestPayload] SponsorRequestDto $dto,
     ): JsonResponse {
-        $godFather = $this->personService->getById($dto->godFatherId);
-        $godChild  = $this->personService->getById($dto->godChildId);
-
-        if (!$godFather instanceof Person) {
-            return ApiResponse::notFound(ErrorCode::PERSON_NOT_FOUND, "Le parrain demandé n'existe pas");
-        }
-
-        if (!$godChild instanceof Person) {
-            return ApiResponse::notFound(ErrorCode::PERSON_NOT_FOUND, "Le filleul demandé n'existe pas");
-        }
-
-        $sponsor->setGodFather($godFather)
-            ->setGodChild($godChild)
-            ->setType($dto->type->toEntity())
-            ->setDescription($dto->description);
-
-        if ($dto->date !== null) {
-            $sponsor->setDate(new \DateTimeImmutable($dto->date));
-        }
-
-        $this->sponsorService->update($sponsor);
+        $this->sponsorService->applyRequest($sponsor, $dto);
 
         return ApiResponse::success($this->sponsorService->mapToResponseDto($sponsor));
     }
