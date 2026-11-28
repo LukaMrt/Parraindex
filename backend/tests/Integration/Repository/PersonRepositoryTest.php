@@ -113,9 +113,9 @@ final class PersonRepositoryTest extends KernelTestCase
         self::assertSame($personId, $result->getId());
 
         // Relations chargées par fetch join : aucune requête lazy à l'accès
-        self::assertCollectionInitialized($result->getGodFathers());
-        self::assertCollectionInitialized($result->getGodChildren());
-        self::assertCollectionInitialized($result->getCharacteristics());
+        $this->assertCollectionInitialized($result->getGodFathers());
+        $this->assertCollectionInitialized($result->getGodChildren());
+        $this->assertCollectionInitialized($result->getCharacteristics());
     }
 
     public function testUpdateSetsCreatedAtWhenNull(): void
@@ -153,7 +153,7 @@ final class PersonRepositoryTest extends KernelTestCase
      * @template T of object
      * @param Collection<int, T> $collection
      */
-    private static function assertCollectionInitialized(Collection $collection): void
+    private function assertCollectionInitialized(Collection $collection): void
     {
         self::assertInstanceOf(PersistentCollection::class, $collection);
         self::assertTrue($collection->isInitialized());
