@@ -25,17 +25,16 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class PersonApiController extends AbstractController
 {
     public function __construct(
         private readonly PersonService $personService,
         private readonly UserService $userService,
-        private readonly ValidatorInterface $validator,
         private readonly AvatarCacheService $avatarCacheService,
     ) {
     }
@@ -125,40 +124,28 @@ final class PersonApiController extends AbstractController
 
     #[Route('/api/persons/{id}/picture', name: 'api_persons_picture', methods: ['POST'])]
     #[IsGranted(PersonVoter::EDIT, subject: 'person')]
-    public function uploadPicture(Person $person, Request $request): JsonResponse
-    {
-        $file = $request->files->get('picture');
-
-        if (!$file instanceof UploadedFile) {
-            return ApiResponse::error(
-                new ApiError(ErrorCode::VALIDATION_ERROR, 'Aucun fichier envoyé'),
-                Response::HTTP_UNPROCESSABLE_ENTITY,
-            );
+    public function uploadPicture(
+        Person $person,
+        #[MapUploadedFile(new Image(
+            maxSize: '5M',
+            mimeTypes: [
+                'image/jpeg',
+                'image/png',
+                'image/webp',
+                'image/gif',
+            ],
+            maxWidth: 2000,
+            maxHeight: 2000,
+            detectCorrupted: true,
+        ))]
+        ?UploadedFile $picture = null,
+    ): JsonResponse {
+        // Fichier absent : MapUploadedFile ne lance pas les contraintes sur null.
+        if (!$picture instanceof UploadedFile) {
+            return ApiResponse::validationError(['picture' => ['Aucun fichier envoyé']]);
         }
 
-        $person->setPictureFile($file);
-
-        $errors = $this->validator->validate($person->getPictureFile(), [
-            new Image(
-                maxSize: '5M',
-                mimeTypes: [
-                    'image/jpeg',
-                    'image/png',
-                    'image/webp',
-                    'image/gif',
-                ],
-                maxWidth: 2000,
-                maxHeight: 2000,
-                detectCorrupted: true,
-            ),
-        ]);
-
-        if (count($errors) > 0) {
-            return ApiResponse::error(
-                new ApiError(ErrorCode::VALIDATION_ERROR, (string) $errors->get(0)->getMessage()),
-                Response::HTTP_UNPROCESSABLE_ENTITY,
-            );
-        }
+        $person->setPictureFile($picture);
 
         $oldPicture = $person->getPicture();
         if ($oldPicture !== null) {

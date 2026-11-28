@@ -10,6 +10,7 @@ use App\Entity\Person\User;
 use App\Repository\PersonRepository;
 use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -231,5 +232,42 @@ final class PersonApiControllerTest extends WebTestCase
         $person = $user->getPerson();
         self::assertInstanceOf(Person::class, $person);
         return $person;
+    }
+
+    public function testUploadPictureWithoutFileReturnsValidationError(): void
+    {
+        $this->loginAs('luka.maret@etu.univ-lyon1.fr');
+        $person = $this->getPersonByEmail('luka.maret@etu.univ-lyon1.fr');
+
+        $this->client->request('POST', '/api/persons/' . $person->getId() . '/picture');
+
+        self::assertResponseIsUnprocessable();
+        $error = $this->responseError();
+        self::assertSame('VALIDATION_ERROR', $error['code']);
+        self::assertSame('Aucun fichier envoyé', $error['message']);
+    }
+
+    public function testUploadPictureRejectsNonImageFile(): void
+    {
+        $this->loginAs('luka.maret@etu.univ-lyon1.fr');
+        $person = $this->getPersonByEmail('luka.maret@etu.univ-lyon1.fr');
+
+        $path = (string) tempnam(sys_get_temp_dir(), 'avatar');
+        file_put_contents($path, 'pas une image');
+
+        $this->client->request(
+            'POST',
+            '/api/persons/' . $person->getId() . '/picture',
+            files: ['picture' => new UploadedFile($path, 'avatar.txt', 'text/plain', test: true)],
+        );
+
+        self::assertResponseIsUnprocessable();
+        $error = $this->responseError();
+        self::assertSame('VALIDATION_ERROR', $error['code']);
+        $violations = $error['violations'];
+        self::assertIsArray($violations);
+        $pictureErrors = $violations['picture'] ?? null;
+        self::assertIsArray($pictureErrors);
+        self::assertSame($pictureErrors[0] ?? null, $error['message']);
     }
 }

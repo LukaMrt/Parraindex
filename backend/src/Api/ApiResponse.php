@@ -50,12 +50,17 @@ final class ApiResponse
     }
 
     /**
+     * Le message reprend la première violation : les écrans qui n'affichent que
+     * `message` (toasts) montrent ainsi une erreur utile, pas un libellé générique.
+     *
      * @param array<string, string[]> $violations
      */
     public static function validationError(array $violations): JsonResponse
     {
+        $firstMessage = array_first($violations)[0] ?? 'Erreur de validation';
+
         return self::error(
-            new ApiError(ErrorCode::VALIDATION_ERROR, 'Erreur de validation', $violations),
+            new ApiError(ErrorCode::VALIDATION_ERROR, $firstMessage, $violations),
             Response::HTTP_UNPROCESSABLE_ENTITY,
         );
     }
