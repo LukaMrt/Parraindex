@@ -30,7 +30,7 @@ services:
       - ./backend/templates:/app/templates
 
   frontend:
-    image: node:24-alpine
+    image: node:26-alpine
     working_dir: /app
     ports:
       - "3000:3000"

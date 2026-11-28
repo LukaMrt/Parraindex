@@ -96,7 +96,7 @@ FrankenPHP / Caddy :80
 
 - PHP 8.5+ avec extensions `pdo_mysql`, `intl`, `ctype`, `iconv`
 - Composer 2
-- Node.js 22+ et npm
+- Node.js 26 (LTS, cf. `.nvmrc`) et npm
 - MySQL 9 (ou MariaDB 10.11+)
 - Symfony CLI (recommandé pour le serveur de développement)
 
