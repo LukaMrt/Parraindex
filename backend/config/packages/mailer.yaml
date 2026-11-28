@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 framework:
     mailer:
         dsn: 'smtp://%env(MAIL_USER)%:%env(MAIL_PASSWORD)%@%env(MAIL_HOST)%:%env(MAIL_PORT)%'

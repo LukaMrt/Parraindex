@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 framework:
     secret: '%env(APP_SECRET)%'
     session: true

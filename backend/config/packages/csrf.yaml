@@ -1,10 +1,6 @@
+# yaml-language-server: $schema=../schema.json
+# Recette symfony/form — les jetons stateless sont déclarés dans csrf_protection.yaml
 framework:
     form:
         csrf_protection:
             token_id: submit
-
-    csrf_protection:
-        stateless_token_ids:
-            - submit
-            - authenticate
-            - logout

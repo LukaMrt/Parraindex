@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 framework:
     router:
         default_uri: '%env(APP_URL)%'

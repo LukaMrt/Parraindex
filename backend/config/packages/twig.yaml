@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 twig:
     form_themes:
         - 'admin/form/person_filiere_theme.html.twig'
