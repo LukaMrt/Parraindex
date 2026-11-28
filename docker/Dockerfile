@@ -57,6 +57,8 @@ ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 FROM base AS prod
 ENV APP_ENV=prod
 ENV APP_DEBUG=0
+# Mode worker FrankenPHP (voir docker/Caddyfile)
+ENV FRANKENPHP_CONFIG="worker /app/public/index.php"
 RUN composer install --no-dev --optimize-autoloader --no-scripts
 
 # Stage 4b: Test image (dev deps for fixtures/profiler, dev env)

@@ -5,3 +5,5 @@ services:
     environment:
       APP_ENV: dev
       APP_DEBUG: "0"
+      # Mêmes conditions que la prod : mode worker FrankenPHP
+      FRANKENPHP_CONFIG: "worker /app/public/index.php"

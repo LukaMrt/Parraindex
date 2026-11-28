@@ -1,5 +1,10 @@
 {
-    frankenphp
+    # FRANKENPHP_CONFIG="worker /app/public/index.php" (prod, e2e) : le kernel
+    # Symfony reste en mémoire entre les requêtes (symfony/runtime >= 7.4 le gère
+    # nativement). Vide en dev pour garder le rechargement à chaud des volumes.
+    frankenphp {
+        {$FRANKENPHP_CONFIG}
+    }
     admin off
 }
 
