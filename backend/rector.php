@@ -48,8 +48,6 @@ return RectorConfig::configure()
         typeDeclarations: true,
         privatization: false,
         naming: false,
-        instanceOf: true,
-        earlyReturn: true,
         carbon: false,
         rectorPreset: true,
         phpunitCodeQuality: true,
