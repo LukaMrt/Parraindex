@@ -10,6 +10,9 @@ RUN npm run build
 FROM composer:2 AS composer
 
 # Stage 3: Common base (everything except the composer install)
+# PHP 8.6 bloqué par imagick (pilote LiipImagine) : 3.8.1 ne compile pas en 8.6
+# (XtOffsetOf retiré, corrigé sur master mais non publié, Imagick/imagick#804),
+# et l'image 8.6 n'a plus pecl. Passer en php8.6 à la sortie d'imagick 3.8.2+.
 FROM dunglas/frankenphp:1.14-php8.5-alpine AS base
 
 COPY --from=composer /usr/bin/composer /usr/bin/composer
