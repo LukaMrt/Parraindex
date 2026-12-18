@@ -223,7 +223,7 @@ export function PersonPage() {
   }
 
   const color = promoColor(person.startYear);
-  const isOwnProfile = user !== null && user.person.id === person.id;
+  const isOwnProfile = user?.person.id === person.id;
   const canEdit = user !== null && (user.isAdmin || (isOwnProfile && user.isValidated));
   const needsVerification =
     isOwnProfile && !user.isValidated && !user.isAdmin && isUniversityEmail(user.email);
